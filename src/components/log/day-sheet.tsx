@@ -8,6 +8,7 @@ import { EveningForm } from '@/components/log/evening-form';
 import { RaynaudList } from '@/components/log/raynaud-list';
 import { SleepForm } from '@/components/log/sleep-form';
 import { ActionButton } from '@/components/meds/controls';
+import { TakenSheet } from '@/components/meds/taken-sheet';
 import { Card } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
@@ -25,7 +26,7 @@ import {
 } from '@/lib/daily';
 import { parseDate, todayString } from '@/lib/meds';
 import { Settings } from '@/lib/settings';
-import { loadSunscreenLog, setStayedIn, stayedInDays } from '@/lib/sunscreen';
+import { loadSunscreenLog, logPastSunscreen, removeSunscreen, setStayedIn, stayedInDays } from '@/lib/sunscreen';
 import { formatTime } from '@/lib/uv';
 import type { DayWeather } from '@/lib/uv';
 
@@ -52,6 +53,7 @@ export function DaySheet({
   const [raynaudTick, setRaynaudTick] = useState(0);
   const [sunscreenTimes, setSunscreenTimes] = useState<number[]>([]);
   const [stayedIn, setStayedInState] = useState(false);
+  const [askingSun, setAskingSun] = useState(false);
 
   useEffect(() => {
     if (!date) return;
@@ -140,34 +142,57 @@ export function DaySheet({
             </Card>
           )}
 
-          {(sunscreenTimes.length > 0 || stayedIn || (weather?.uvMax ?? 0) > Settings.uvThreshold) && (
-            <Card>
-              <CardHeader icon="sun.max.fill" title="SUNSCREEN" />
-              <ThemedText>
-                {sunscreenTimes.length
-                  ? `Put on at ${sunscreenTimes.map((t) => formatTime(new Date(t))).join(', ')}`
-                  : stayedIn
-                    ? 'Stayed inside'
-                    : 'Nothing logged'}
+          <Card>
+            <CardHeader icon="sun.max.fill" title="SUNSCREEN" />
+            {sunscreenTimes.length ? (
+              sunscreenTimes.map((t) => (
+                <View key={t} style={styles.sunRow}>
+                  <ThemedText style={styles.flex}>Put on at {formatTime(new Date(t))}</ThemedText>
+                  <Pressable
+                    hitSlop={10}
+                    accessibilityLabel={`Remove sunscreen at ${formatTime(new Date(t))}`}
+                    onPress={async () => {
+                      await removeSunscreen(t);
+                      setRaynaudTick((n) => n + 1);
+                      onChanged();
+                    }}>
+                    <ThemedText type="small" style={{ color: theme.accent }}>
+                      Remove
+                    </ThemedText>
+                  </Pressable>
+                </View>
+              ))
+            ) : (
+              <ThemedText>{stayedIn ? 'Stayed inside' : 'Nothing logged'}</ThemedText>
+            )}
+            {weather?.uvMax != null && weather.uvMax > Settings.uvThreshold && (
+              <ThemedText type="small" themeColor="textSecondary">
+                UV went up to {weather.uvMax}, above your limit of {Settings.uvThreshold}.
               </ThemedText>
-              {weather?.uvMax != null && weather.uvMax > Settings.uvThreshold && (
-                <ThemedText type="small" themeColor="textSecondary">
-                  UV went up to {weather.uvMax}, above your limit of {Settings.uvThreshold}.
-                </ThemedText>
-              )}
-              {sunscreenTimes.length === 0 && (
+            )}
+            <View style={styles.sunRow}>
+              <View style={styles.flex}>
                 <ActionButton
-                  label={stayedIn ? 'Undo stayed inside' : 'I stayed inside'}
-                  kind="secondary"
-                  onPress={async () => {
-                    await setStayedIn(date, !stayedIn);
-                    setStayedInState(!stayedIn);
-                    onChanged();
-                  }}
+                  label={sunscreenTimes.length ? 'Add another time' : 'I put on sunscreen'}
+                  kind={sunscreenTimes.length ? 'secondary' : 'primary'}
+                  onPress={() => setAskingSun(true)}
                 />
+              </View>
+              {sunscreenTimes.length === 0 && (
+                <View style={styles.flex}>
+                  <ActionButton
+                    label={stayedIn ? 'Undo stayed inside' : 'I stayed inside'}
+                    kind="secondary"
+                    onPress={async () => {
+                      await setStayedIn(date, !stayedIn);
+                      setStayedInState(!stayedIn);
+                      onChanged();
+                    }}
+                  />
+                </View>
               )}
-            </Card>
-          )}
+            </View>
+          </Card>
 
           {weather && (
             <Card>
@@ -185,6 +210,19 @@ export function DaySheet({
           )}
         </ScrollView>
 
+        <TakenSheet
+          prompt={askingSun ? 'When did you put on sunscreen?' : null}
+          date={date}
+          initialMinutes={10 * 60}
+          hint="Add each time you put it on or reapplied."
+          onClose={() => setAskingSun(false)}
+          onConfirm={async (at) => {
+            setAskingSun(false);
+            await logPastSunscreen(at);
+            setRaynaudTick((n) => n + 1);
+            onChanged();
+          }}
+        />
         <SleepForm
           visible={form === 'sleep'}
           date={date}
@@ -225,4 +263,6 @@ const styles = StyleSheet.create({
   },
   body: { padding: Spacing.three, gap: Spacing.three, paddingBottom: Spacing.six },
   note: { fontStyle: 'italic' },
+  flex: { flex: 1 },
+  sunRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
 });

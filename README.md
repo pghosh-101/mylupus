@@ -31,7 +31,7 @@ Lupus looks different for everyone, and the information that matters most (your 
 
 ## Features
 
-**Sun protection.** Live UV for your location, an hourly forecast, a personal UV limit, an 8 AM notification with today's peak and the hours above your limit, and sunscreen reapply reminders that only fire if UV is still high. Mark "Staying in today" (or a past day as stayed inside) so indoor days don't count as days without sunscreen.
+**Sun protection.** Live UV for your location, an hourly forecast, a personal UV limit, an 8 AM notification with today's peak and the hours above your limit, and sunscreen reapply reminders that only fire if UV is still high. Mark "Staying in today" (or a past day as stayed inside) so indoor days don't count as days without sunscreen, and add or remove sunscreen times for any past day from the calendar.
 
 **Medications that adapt to your day.** Food rules (with food / empty stomach), spacing between medications, and a daily routine (wake, meals, bed). Log when you actually woke up, ate, or took a dose, and the rest of the day re-plans itself in either direction: items in the next few hours shift to keep your usual gaps (earlier by up to an hour), safety rules always win, and each dose shows the earliest time it's OK to take. Reminders repeat at 1 and 2 hours until a dose is logged, and later doses wait for the one before. Days with an unlogged dose get a mark on the Log calendar; tap the day to fill it in, change the time, or clear it, including a late dose taken after midnight. Refill reminders before you run out.
 

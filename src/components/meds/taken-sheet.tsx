@@ -12,6 +12,7 @@ export function TakenSheet({
   prompt,
   date,
   initialMinutes,
+  hint,
   onConfirm,
   onClose,
 }: {
@@ -21,6 +22,8 @@ export function TakenSheet({
   date: string;
   /** Start the time picker here (minutes from midnight) instead of now, e.g. a missed dose's time. */
   initialMinutes?: Minutes;
+  /** Replaces the note under the time picker. */
+  hint?: string;
   onConfirm: (takenAt: number) => void;
   onClose: () => void;
 }) {
@@ -102,9 +105,9 @@ export function TakenSheet({
                 />
               </View>
               <ThemedText type="small" themeColor="textSecondary">
-                {recent
+                {hint ?? (recent
                   ? 'The rest of today adjusts to keep the right spacing and food timing.'
-                  : 'If it was after midnight, pick that time: it still counts for this day.'}
+                  : 'If it was after midnight, pick that time: it still counts for this day.')}
               </ThemedText>
               <View style={styles.row}>
                 <View style={styles.flex}>

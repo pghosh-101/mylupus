@@ -180,6 +180,35 @@ export async function setStayedIn(date: string, stayedIn: boolean): Promise<void
   }
 }
 
+/**
+ * Log sunscreen at a past time, e.g. from the calendar. No reminder is scheduled, and the day
+ * is no longer marked as spent indoors.
+ */
+export async function logPastSunscreen(at: number): Promise<void> {
+  const date = localDay(new Date(at));
+  try {
+    const raw = await AsyncStorage.getItem(LOG_KEY);
+    const log: SunscreenEvent[] = raw ? JSON.parse(raw) : [];
+    const rest = log.filter((e) => !(e.type === 'stayed_in' && (e.date ?? localDay(new Date(e.at))) === date));
+    rest.push({ type: 'applied', at });
+    rest.sort((a, b) => a.at - b.at);
+    await AsyncStorage.setItem(LOG_KEY, JSON.stringify(rest.slice(-2000)));
+  } catch {
+    // Not fatal.
+  }
+}
+
+/** Remove one logged sunscreen application (by its time). */
+export async function removeSunscreen(at: number): Promise<void> {
+  try {
+    const raw = await AsyncStorage.getItem(LOG_KEY);
+    const log: SunscreenEvent[] = raw ? JSON.parse(raw) : [];
+    await AsyncStorage.setItem(LOG_KEY, JSON.stringify(log.filter((e) => !(e.type === 'applied' && e.at === at))));
+  } catch {
+    // Not fatal.
+  }
+}
+
 /** Cancel the reapply reminder because you're back indoors. */
 export async function backInside(): Promise<void> {
   await logEvent({ type: 'inside', at: Date.now() });
