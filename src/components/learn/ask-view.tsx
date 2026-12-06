@@ -4,7 +4,7 @@ import {
   ActivityIndicator,
   Alert,
   Keyboard,
-  KeyboardAvoidingView,
+  LayoutAnimation,
   Linking,
   Platform,
   Pressable,
@@ -13,6 +13,7 @@ import {
   TextInput,
   View,
   type ScrollViewInstance,
+  type ViewInstance,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -58,15 +59,43 @@ export function AskView() {
   const scroll = useRef<ScrollViewInstance>(null);
   const insets = useSafeAreaInsets();
   const [keyboardUp, setKeyboardUp] = useState(false);
+  /** How much of this screen the keyboard covers, measured on screen, so the input sits above it. */
+  const [keyboardCover, setKeyboardCover] = useState(0);
+  const container = useRef<ViewInstance>(null);
 
   // While typing, the keyboard covers the tab bar, so the input can sit right on top of it.
+  // The overlap is measured against where this view really ends on screen: this screen sits
+  // below the Ask/News/Library switcher, which threw off the built-in keyboard handling.
   useEffect(() => {
-    const show = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow', () =>
-      setKeyboardUp(true),
-    );
-    const hide = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide', () =>
-      setKeyboardUp(false),
-    );
+    const show = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow', (e) => {
+      setKeyboardUp(true);
+      const keyboardTop = e.endCoordinates.screenY;
+      const animate = () => {
+        if (Platform.OS === 'ios') {
+          LayoutAnimation.configureNext({
+            duration: e.duration || 250,
+            update: { type: LayoutAnimation.Types.keyboard },
+          });
+        }
+      };
+      if (!container.current) return;
+      container.current.measureInWindow((_x, y, _w, h) => {
+        animate();
+        setKeyboardCover(Math.max(0, y + h - keyboardTop));
+        // Keep the latest messages in view above the input.
+        setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 50);
+      });
+    });
+    const hide = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide', (e) => {
+      if (Platform.OS === 'ios') {
+        LayoutAnimation.configureNext({
+          duration: e.duration || 250,
+          update: { type: LayoutAnimation.Types.keyboard },
+        });
+      }
+      setKeyboardUp(false);
+      setKeyboardCover(0);
+    });
     return () => {
       show.remove();
       hide.remove();
@@ -136,11 +165,8 @@ export function AskView() {
   const messages = convo?.messages ?? [];
 
   return (
-    <View style={styles.safe}>
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        keyboardVerticalOffset={0}>
+    <View ref={container} style={styles.safe}>
+      <View style={[styles.flex, { paddingBottom: keyboardCover }]}>
         <View style={styles.header}>
           <ThemedText type="subtitle">Ask MyLupus</ThemedText>
           {messages.length > 0 && (
@@ -314,7 +340,7 @@ export function AskView() {
             </Pressable>
           </View>
         )}
-      </KeyboardAvoidingView>
+      </View>
     </View>
   );
 }
