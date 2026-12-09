@@ -214,11 +214,20 @@ function TodaysDoses({
                   {formatPlanMinutes(entry?.status === 'skipped' ? item.scheduled : item.planned)} · {label}
                 </ThemedText>
                 {entry ? (
-                  <Pressable hitSlop={8} onPress={undo}>
-                    <ThemedText type="small" style={{ color: theme.accent }}>
-                      Undo
-                    </ThemedText>
-                  </Pressable>
+                  <View style={styles.links}>
+                    {entry.status === 'done' && (
+                      <Pressable hitSlop={8} onPress={() => setAsking(item)}>
+                        <ThemedText type="small" style={{ color: theme.accent }}>
+                          Edit
+                        </ThemedText>
+                      </Pressable>
+                    )}
+                    <Pressable hitSlop={8} onPress={undo}>
+                      <ThemedText type="small" style={{ color: theme.accent }}>
+                        Undo
+                      </ThemedText>
+                    </Pressable>
+                  </View>
                 ) : null}
               </View>
               {moved && (
@@ -253,11 +262,18 @@ function TodaysDoses({
                 </ThemedText>
               </View>
               {entry && (
-                <Pressable hitSlop={8} onPress={undo}>
-                  <ThemedText type="small" style={{ color: theme.accent }}>
-                    Undo
-                  </ThemedText>
-                </Pressable>
+                <View style={styles.links}>
+                  <Pressable hitSlop={8} onPress={() => setAsking(item)} accessibilityLabel={`Edit time for ${shortName(med.name)}`}>
+                    <ThemedText type="small" style={{ color: theme.accent }}>
+                      Edit
+                    </ThemedText>
+                  </Pressable>
+                  <Pressable hitSlop={8} onPress={undo}>
+                    <ThemedText type="small" style={{ color: theme.accent }}>
+                      Undo
+                    </ThemedText>
+                  </Pressable>
+                </View>
               )}
             </View>
 
@@ -315,6 +331,10 @@ function TodaysDoses({
       <TakenSheet
         prompt={prompt}
         date={today}
+        // Editing a logged time starts the clock at that time.
+        initialMinutes={
+          asking?.entry ? Math.round((asking.entry.at - parseDate(today).getTime()) / 60000) : undefined
+        }
         onClose={() => setAsking(null)}
         onConfirm={async (at) => {
           const item = asking;
@@ -451,6 +471,7 @@ const styles = StyleSheet.create({
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: Spacing.two },
   flex: { flex: 1 },
   dose: { borderTopWidth: 1, paddingTop: Spacing.two, gap: Spacing.two },
+  links: { flexDirection: 'row', gap: Spacing.three },
   doseButtons: { flexDirection: 'row', gap: Spacing.two, flexWrap: 'wrap' },
   small: { paddingVertical: Spacing.one + 2, paddingHorizontal: Spacing.three, borderRadius: 12 },
 });

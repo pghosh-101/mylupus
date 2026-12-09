@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
 
-import { ActionButton, Segmented, TimeStepper } from '@/components/meds/controls';
+import { ClockPicker } from '@/components/meds/clock-picker';
+import { ActionButton, Segmented } from '@/components/meds/controls';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { parseDate, type Minutes } from '@/lib/meds';
 
-/** Asks what time something happened (a dose taken, waking up, a meal). */
+/** Asks what time something happened (a dose taken, waking up, a meal), on a clock you drag. */
 export function TakenSheet({
   prompt,
   date,
@@ -94,16 +95,13 @@ export function TakenSheet({
                 onChange={pickQuick}
               />
               )}
-              <View style={styles.center}>
-                <TimeStepper
-                  value={time}
-                  step={5}
-                  onChange={(m) => {
-                    setQuick(-1);
-                    setTime(m);
-                  }}
-                />
-              </View>
+              <ClockPicker
+                value={time}
+                onChange={(m) => {
+                  setQuick(-1);
+                  setTime(m);
+                }}
+              />
               <ThemedText type="small" themeColor="textSecondary">
                 {hint ?? (recent
                   ? 'The rest of today adjusts to keep the right spacing and food timing.'
@@ -114,7 +112,7 @@ export function TakenSheet({
                   <ActionButton label="Cancel" kind="secondary" onPress={onClose} />
                 </View>
                 <View style={styles.flex}>
-                  <ActionButton label="Save" onPress={confirm} />
+                  <ActionButton label="Done" onPress={confirm} />
                 </View>
               </View>
             </>
@@ -134,7 +132,6 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
   },
-  center: { alignItems: 'center' },
   row: { flexDirection: 'row', gap: Spacing.two },
   flex: { flex: 1 },
 });
